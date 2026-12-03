@@ -95,6 +95,8 @@ obvyr {
 | `redactPatterns`  | `List<String>` | `[]`               | `OBVYR_REDACT_PATTERNS`  | Extra regular expressions to redact from environment values, command arguments and output, in addition to the built-in patterns. Env var accepts a comma-separated list, so a pattern cannot contain a comma; write `[,]` instead.                                                                       |
 | `dryRun`          | `Boolean`      | `false`            | `OBVYR_DRY_RUN`          | Print exactly what would be sent and make no network call. No agent key is needed.                                                                                                                                                                                                                       |
 
+A value set in the build script takes precedence over its environment variable. For list settings, an empty list counts as not set, so the environment variable still applies.
+
 ### What Is Sent
 
 Each `test` task submits one archive containing:

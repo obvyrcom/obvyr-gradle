@@ -153,4 +153,54 @@ class ObvyrPluginFunctionalTest {
 
         assertThat(output).contains("\"user\": \"script-context\"")
     }
+
+    @Test
+    fun `OBVYR_TAGS is used when the build script does not set tags`() {
+        writeBuildFile(dryRunBuildFile())
+        writePassingJavaTest()
+
+        val output = runDryRun(mapOf("OBVYR_TAGS" to "local,agent"))
+
+        assertThat(output).containsPattern("\"tags\": \\[\\s*\"local\",\\s*\"agent\"\\s*]")
+    }
+
+    @Test
+    fun `build script tags take precedence over OBVYR_TAGS`() {
+        writeBuildFile(dryRunBuildFile("obvyr { tags = listOf(\"script-tag\") }"))
+        writePassingJavaTest()
+
+        val output = runDryRun(mapOf("OBVYR_TAGS" to "local,agent"))
+
+        assertThat(output).containsPattern("\"tags\": \\[\\s*\"script-tag\"\\s*]")
+    }
+
+    @Test
+    fun `OBVYR_ATTACHMENT_PATHS is used when the build script does not set attachmentPaths`() {
+        writeBuildFile(dryRunBuildFile())
+        writePassingJavaTest()
+        File(testProjectDir, "extra-report.json").writeText("{}")
+
+        val output = runDryRun(mapOf("OBVYR_ATTACHMENT_PATHS" to "extra-report.json"))
+
+        assertThat(output).contains("--- attachment/extra-report.json")
+    }
+
+    @Test
+    fun `OBVYR_ENV_INCLUDE and OBVYR_REDACT_PATTERNS are used when the build script does not set them`() {
+        writeBuildFile(dryRunBuildFile())
+        writePassingJavaTest()
+
+        val output = runDryRun(
+            mapOf(
+                "PILOT_MARKER" to "visible-value",
+                "PILOT_PRIVATE" to "hide-me-123",
+                "OBVYR_ENV_INCLUDE" to "PILOT_MARKER,PILOT_PRIVATE",
+                "OBVYR_REDACT_PATTERNS" to "hide-me-\\d+",
+            ),
+        )
+
+        assertThat(output).contains("\"PILOT_MARKER\": \"visible-value\"")
+        assertThat(output).contains("\"PILOT_PRIVATE\": \"[REDACTED]\"")
+        assertThat(output).doesNotContain("hide-me-123")
+    }
 }

@@ -454,6 +454,34 @@ class ObvyrSubmitActionTest {
     }
 
     @Test
+    fun `execute uses OBVYR_TAGS env var when tags property is an empty list`() {
+        // Real Gradle gives managed ListProperty fields an empty list, not an absent value.
+        server.enqueue(MockResponse().setResponseCode(200))
+        val extension = mockk<ObvyrExtension> {
+            every { enabled } returns boolProp(true)
+            every { agentKey } returns strProp("test-key")
+            every { apiUrl } returns strProp(server.url("/").toString().trimEnd('/'))
+            every { user } returns strProp("testuser")
+            every { timeout } returns doubleProp(10.0)
+            every { verifySsl } returns boolProp(true)
+            every { tags } returns listProp(emptyList<String>())
+            every { attachmentPaths } returns listProp(emptyList<String>())
+            every { envMode } returns absentStrProp()
+            every { envInclude } returns listProp(emptyList<String>())
+            every { redactPatterns } returns listProp(emptyList<String>())
+            every { dryRun } returns absentBoolProp()
+        }
+        val logger = mockk<Logger>(relaxed = true)
+        val envLookup: (String) -> String? = { key -> if (key == "OBVYR_TAGS") "ci,unit" else null }
+
+        ObvyrSubmitAction(extension, mockCollector(), testResultsDir, projectDir, logger, envLookup).execute(mockTask())
+
+        val commandJson = extractCommandJsonContent(server.takeRequest())
+        assertThat(commandJson).contains("\"ci\"")
+        assertThat(commandJson).contains("\"unit\"")
+    }
+
+    @Test
     fun `execute uses OBVYR_TIMEOUT env var when timeout property is absent`() {
         server.enqueue(MockResponse().setResponseCode(200))
         val extension = mockk<ObvyrExtension> {

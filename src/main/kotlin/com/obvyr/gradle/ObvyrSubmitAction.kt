@@ -157,8 +157,13 @@ class ObvyrSubmitAction(
         return default
     }
 
+    /**
+     * Gradle gives managed list properties an empty list rather than no value, so an
+     * empty list is treated as unset; otherwise the env var would never be read.
+     */
     private fun resolveList(property: ListProperty<String>, envVar: String): List<String> {
-        if (property.isPresent) return property.get()
+        val configured = property.getOrElse(emptyList())
+        if (configured.isNotEmpty()) return configured
         val envValue = envLookup(envVar)
         if (!envValue.isNullOrBlank()) return envValue.split(",").map { it.trim() }.filter { it.isNotBlank() }
         return emptyList()
