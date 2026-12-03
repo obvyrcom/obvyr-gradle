@@ -48,14 +48,24 @@ class ObvyrPluginTest {
     }
 
     @Test
-    fun `extension defaults are set correctly`() {
+    fun `enabled defaults to true`() {
         val project = ProjectBuilder.builder().build()
         project.pluginManager.apply("com.obvyr.gradle")
         val extension = project.extensions.getByName("obvyr") as ObvyrExtension
-        assertThat(extension.apiUrl.get()).isEqualTo("https://api.obvyr.com")
-        assertThat(extension.timeout.get()).isEqualTo(10.0)
-        assertThat(extension.verifySsl.get()).isTrue()
         assertThat(extension.enabled.get()).isTrue()
+    }
+
+    @Test
+    fun `env-backed properties have no convention so their env vars are consulted`() {
+        // A convention makes isPresent true, which would stop ObvyrSubmitAction
+        // ever reading OBVYR_USER, OBVYR_API_URL, OBVYR_TIMEOUT or OBVYR_VERIFY_SSL.
+        val project = ProjectBuilder.builder().build()
+        project.pluginManager.apply("com.obvyr.gradle")
+        val extension = project.extensions.getByName("obvyr") as ObvyrExtension
+        assertThat(extension.user.isPresent).isFalse()
+        assertThat(extension.apiUrl.isPresent).isFalse()
+        assertThat(extension.timeout.isPresent).isFalse()
+        assertThat(extension.verifySsl.isPresent).isFalse()
     }
 
     @Test

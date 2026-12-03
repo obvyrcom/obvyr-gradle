@@ -108,4 +108,49 @@ class ObvyrPluginFunctionalTest {
         )
         assertThat(result.output).doesNotContain("[Obvyr] No agent key configured")
     }
+
+    private fun dryRunBuildFile(obvyrBlock: String = "") = """
+        plugins {
+            java
+            id("com.obvyr.gradle")
+        }
+        repositories { mavenCentral() }
+        dependencies {
+            testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+            testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+        }
+        tasks.named<Test>("test") {
+            useJUnitPlatform()
+        }
+        $obvyrBlock
+    """.trimIndent()
+
+    private fun runDryRun(env: Map<String, String>): String =
+        GradleRunner.create()
+            .withProjectDir(testProjectDir)
+            .withArguments("test")
+            .withPluginClasspath()
+            .withEnvironment(mapOf("OBVYR_DRY_RUN" to "true") + env)
+            .build()
+            .output
+
+    @Test
+    fun `OBVYR_USER is used when the build script does not set user`() {
+        writeBuildFile(dryRunBuildFile())
+        writePassingJavaTest()
+
+        val output = runDryRun(mapOf("OBVYR_USER" to "agent-context"))
+
+        assertThat(output).contains("\"user\": \"agent-context\"")
+    }
+
+    @Test
+    fun `build script user takes precedence over OBVYR_USER`() {
+        writeBuildFile(dryRunBuildFile("obvyr { user = \"script-context\" }"))
+        writePassingJavaTest()
+
+        val output = runDryRun(mapOf("OBVYR_USER" to "agent-context"))
+
+        assertThat(output).contains("\"user\": \"script-context\"")
+    }
 }

@@ -9,11 +9,10 @@ class ObvyrPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension = project.extensions.create("obvyr", ObvyrExtension::class.java)
 
-        extension.apiUrl.convention("https://api.obvyr.com")
-        extension.timeout.convention(10.0)
-        extension.verifySsl.convention(true)
+        // Properties backed by an OBVYR_* env var deliberately have no convention:
+        // a convention makes isPresent true, so the env var would never be read.
+        // Their defaults live in ObvyrSubmitAction's resolve calls instead.
         extension.enabled.convention(true)
-        extension.user.convention(System.getProperty("user.name", "unknown"))
 
         project.plugins.withType(JavaPlugin::class.java) {
             project.tasks.withType(Test::class.java).configureEach { testTask ->

@@ -49,7 +49,7 @@ Registers the `ObvyrExtension` DSL block and, once the `java` plugin is present,
 
 ### ObvyrExtension
 
-Gradle `interface` with twelve `Property<T>` / `ListProperty<T>` fields. Convention defaults are set in `ObvyrPlugin.apply()`:
+Gradle `interface` with twelve `Property<T>` / `ListProperty<T>` fields. Each value resolves as: build script DSL, then env var, then default. Only `enabled` has a Gradle convention (set in `ObvyrPlugin.apply()`); every env-backed property must stay convention-free, because a convention makes `isPresent` true and the env var would never be read. Their defaults are applied in `ObvyrSubmitAction`:
 
 | Property | Default | Env var |
 |---|---|---|
